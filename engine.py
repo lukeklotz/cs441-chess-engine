@@ -1,7 +1,9 @@
 import time
 import chess
 from evaluation import evaluate, MATERIAL
-from eval_aggressive import eval_aggressive 
+from eval_aggressive import eval_aggressive
+from eval_defensive import eval_defensive
+from eval_randomized import eval_randomized
 
 _eval_func = evaluate
 
@@ -10,6 +12,8 @@ INF = float('inf')
 
 _deadline = 0.0 # time limit
 _nodes = 0 # node = valid move / board state
+
+DEBUG = False # set True to log per-node search info
 
 
 def _timed_out():
@@ -103,6 +107,9 @@ def minimax(board, depth, alpha, beta, ply=0):
             return -(CHECKMATE - ply) if board.turn == chess.WHITE else (CHECKMATE - ply)
         return 0
 
+
+    if DEBUG:
+        print(f"ply: {ply}, depth: {depth}, alpha: {alpha}, beta: {beta}")
     # at the horizon, only look at captures
     if depth == 0:
         return quiescence(board, alpha, beta)
@@ -137,23 +144,23 @@ def minimax(board, depth, alpha, beta, ply=0):
         return beta
 
 #iterative deepening
-def find_best_move(board, time_limit=2.0):
+def find_best_move(board, time_limit=0.5, white_eval=evaluate, black_eval=evaluate):
     global _deadline, _nodes, _eval_func
     _deadline = time.time() + time_limit
     _nodes = 0
     start = time.time()
     maximizing = None
 
+    # Each side searches with its OWN assigned evaluation board. This is set
+    # once per call based on whose turn it is at the root; find_best_move is
+    # called fresh for every move, so White's moves are searched with white_eval
+    # and Black's with black_eval.
     if board.turn == chess.WHITE:
-        print("White to move: using normal evaluation function")
-        _eval_func = evaluate
+        _eval_func = white_eval
         maximizing = True
     else:
-        print("Black to move: using aggressive evaluation function")
-        _eval_func = eval_aggressive
+        _eval_func = black_eval
         maximizing = False
-
-    _eval_func = eval_aggressive if board.turn == chess.BLACK else evaluate
 
     best_move = next(iter(board.legal_moves))  # fallback if time expires immediately
     depth = 1
@@ -197,9 +204,10 @@ def find_best_move(board, time_limit=2.0):
 
         if best_at_depth:
             best_move = best_at_depth
-            elapsed = time.time() - start
-            print(f"  depth {depth}: {board.san(best_move)} ({best_score:+d} cp) "
-                  f"[{elapsed:.2f}s, {_nodes:,} nodes]")
+            if DEBUG:
+                elapsed = time.time() - start
+                print(f"  depth {depth}: {board.san(best_move)} ({best_score:+d} cp) "
+                      f"[{elapsed:.2f}s, {_nodes:,} nodes]")
 
         if abs(best_score) >= CHECKMATE - 200:
             break  # found (or lost to) a forced mate

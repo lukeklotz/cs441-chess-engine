@@ -1,7 +1,8 @@
 import chess
+import random
 
+NOISE = 1
 
-#piece values
 MATERIAL = {
     chess.PAWN:   100,
     chess.KNIGHT: 320,
@@ -11,11 +12,6 @@ MATERIAL = {
     chess.KING:   20000,
 }
 
-# tables map to approximate value of each piece based on their location on the board
-# this serves as a general heuristic for evaluation
-
-# pawns are generally incentivized to push to the back rank
-# score is 0 at back rank because once its there, it (usually) becomes a queen
 PAWN_TABLE = [
      0,  0,  0,  0,  0,  0,  0,  0,
     50, 50, 50, 50, 50, 50, 50, 50,
@@ -103,8 +99,8 @@ PST = {
 def _pst_index(square, color):
     rank, file = square // 8, square % 8
     if color == chess.WHITE:
-        return (7 - rank) * 8 + file  # flip rank: a1 → index 56
-    return square  # black uses the table as-is
+        return (7 - rank) * 8 + file  
+    return square  
 
 
 def eval_aggressive(board):
@@ -119,5 +115,6 @@ def eval_aggressive(board):
         if piece is None:
             continue
         value = MATERIAL[piece.piece_type] + PST[piece.piece_type][_pst_index(sq, piece.color)]
+        value += random.randint(-NOISE, NOISE)  # equal noise to the other boards
         score += value if piece.color == chess.WHITE else -value # flip value depending on color
     return score

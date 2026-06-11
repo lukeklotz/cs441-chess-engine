@@ -1,5 +1,8 @@
 import chess
+import random
 
+# randomization
+NOISE = 1
 
 #piece values
 MATERIAL = {
@@ -97,8 +100,8 @@ PST = {
 def _pst_index(square, color):
     rank, file = square // 8, square % 8
     if color == chess.WHITE:
-        return (7 - rank) * 8 + file  # flip rank: a1 → index 56
-    return square  # black uses the table as-is
+        return (7 - rank) * 8 + file  
+    return square  
 
 
 def evaluate(board):
@@ -113,5 +116,6 @@ def evaluate(board):
         if piece is None:
             continue
         value = MATERIAL[piece.piece_type] + PST[piece.piece_type][_pst_index(sq, piece.color)]
+        value += random.randint(-NOISE, NOISE)
         score += value if piece.color == chess.WHITE else -value # flip value depending on color
     return score

@@ -112,7 +112,6 @@ def main():
     print("Enter moves as SAN (e4, Nf3, O-O) or UCI (e2e4).")
     print()
     
-    '''
     while True:
         choice = input("Play as [W]hite or [B]lack? ").strip().lower()
         if choice in ("w", "white"):
@@ -128,9 +127,8 @@ def main():
         time_limit = float(raw_time) if raw_time else 2.0
     except ValueError:
         time_limit = 2.0
-    '''
 
-    time_limit = 2.0
+    #time_limit = 2.0
 
     board = chess.Board()
     player_color = chess.WHITE
@@ -145,6 +143,7 @@ def main():
             while not board.is_game_over():
                 if board.turn == player_color:
                     move = find_best_move(board, time_limit)
+                    #move = get_player_move(board)
                     print(f"White plays: {board.san(move)}")
                     board.push(move)
                 else:
